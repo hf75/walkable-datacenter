@@ -91,7 +91,7 @@ export class Bakes {
       this.state.set(g, 'done');
       if (info.outdoor) this._hideBlobShadows();
     } catch (e) {
-      console.warn('[bakes] Gruppe', g, e);
+      console.warn('[bakes] group', g, e);
       this.state.set(g, 'error');
     }
   }
@@ -108,7 +108,7 @@ export class Bakes {
     const info = this.index.get(mesh.name);
     const geo = mesh.geometry;
     if (!geo.index || geo.index.count !== info.icount || geo.attributes.position.count !== info.vcount) {
-      console.warn('[bakes] Geometrie passt nicht zur Lightmap (bitte neu backen):', mesh.name);
+      console.warn('[bakes] geometry does not match the lightmap (please re-bake):', mesh.name);
       return;
     }
     const ng = geo.toNonIndexed();

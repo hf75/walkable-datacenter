@@ -9,6 +9,7 @@ export class I18n {
     if (lang !== 'de' && lang !== 'en') lang = (navigator.language || 'en').toLowerCase().startsWith('de') ? 'de' : 'en';
     this.lang = lang;
     this.listeners = [];
+    if (typeof document !== 'undefined' && document.documentElement) document.documentElement.lang = lang;
   }
   /** Text aus {de,en}-Objekt oder String */
   t(obj) {

@@ -1,62 +1,74 @@
-# Light-Baking (Blender Cycles → Lightmaps)
+# Light baking (Blender Cycles → lightmaps)
 
-Gebackenes Licht macht die Szene deutlich realistischer: weiche Schatten unter Racks und Geräten,
-Lichtinseln unter den Leuchten, Umgebungsverdeckung (AO) in Ecken, Sonnenschatten draußen – und das
-praktisch ohne Rechenaufwand zur Laufzeit (wichtig für die Meta Quest 3).
+Baked lighting makes the scene much more realistic: soft shadows under racks and equipment, pools of light under the
+luminaires, ambient occlusion in corners and sun shadows outside. It costs almost nothing at runtime, which matters
+for the Meta Quest 3.
 
-## Ablauf
+## Pipeline
 
 ```
-App-Code (prozedural)  ──export.mjs──▶  scene.json + scene.bin   (alle Meshes, Leuchten, Verdecker)
-                        ──bake.py────▶  Lightmap-UVs (Smart UV + Pack), Cycles-Bake DIFFUSE (direkt+indirekt)
-                                        + AO, Entrauschen mit Intel OIDN (Filter „RTLightmap“),
-                                        Belichtung, PNG (sRGB) + UV1-Daten + lightmaps.json
-                        ──encode.mjs──▶ KTX2 (UASTC + RDO + Zstd, Mipmaps) → bakes/
-App (js/core/bakes.js)  lädt je Raum die Lightmap, sobald der Raum sichtbar wird, hängt UV1 an und
-                        stellt auf ein unbeleuchtetes Lightmap-Material um (Albedo × Lightmap).
+App code (procedural)  ──export.mjs──▶  scene.json + scene.bin   (all meshes, luminaires, occluders)
+                        ──bake.py────▶  lightmap UVs (Smart UV + pack), Cycles bake DIFFUSE (direct + indirect)
+                                        + AO, denoising with Intel OIDN (filter "RTLightmap"),
+                                        exposure, PNG (sRGB) + UV1 data + lightmaps.json
+                        ──encode.mjs──▶ KTX2 (UASTC + RDO + Zstd, mipmaps) → bakes/
+App (js/core/bakes.js)  loads a room's lightmap as soon as the room becomes visible, attaches UV1 and
+                        switches to an unlit lightmap material (albedo × lightmap).
 ```
 
-Die Geometrie wird bei jedem Start identisch erzeugt (deterministisch). Deshalb passen die gebackenen
-UV1-Daten exakt auf die Meshes der App. **Nach Änderungen an der 3D-Welt muss neu gebacken werden**;
-die App erkennt veraltete Daten (Vertexanzahl) und lässt betroffene Meshes dann einfach ungebacken.
+The geometry is generated identically on every start (deterministic), so the baked UV1 data matches the app's meshes
+exactly. **After changes to the 3D world you have to bake again.** The app detects outdated data (vertex count) and
+simply leaves the affected meshes unbaked.
 
-## Voraussetzungen
-* Blender 5.x (GPU: HIP/CUDA/OptiX, sonst CPU)
-* Node.js 20+, three.js 0.170.0 in einem Arbeitsordner (`npm install three@0.170.0`)
+## Requirements
+* Blender 5.x (GPU: HIP/CUDA/OptiX, otherwise CPU)
+* Node.js 20+, three.js 0.170.0 in a working folder (`npm install three@0.170.0`)
 * Intel Open Image Denoise (oidnDenoise.exe, https://github.com/RenderKit/oidn/releases)
-* Basis Universal als WASI-Build (`basisu_st.wasm`) + `run_basisu.mjs` (Node-WASI-Starter)
+* Basis Universal as a WASI build (`basisu_st.wasm`) + `run_basisu.mjs` (Node WASI launcher)
 
-## Befehle (Beispiel)
+## Commands (example)
 ```
 set RZ_THREE_DIR=C:\bake\node_modules\three
 node --import ./tools/bake/hooks.mjs tools/bake/export.mjs C:\bake\work
 blender -b --factory-startup --python tools/bake/bake.py -- C:\bake\work C:\bake\out --samples 256
 node tools/bake/encode.mjs C:\bake\out C:\bake\tools\run_basisu.mjs --jobs 8
 ```
-Optionen von `bake.py`: `--only gruppe1,gruppe2`, `--samples`, `--ao-samples`, `--texel` (m), `--maxres`,
-`--res gruppe:2048` (Auflösung erzwingen), `--keep-exposure` (bei Teil-Nachbakes die Belichtung der übrigen
-Lightmaps beibehalten), `--device HIP|CUDA|OPTIX|CPU`, `--emit` (Leuchtenstärke).
 
-`finalize.py` schreibt die PNGs aus den gespeicherten Bake-Daten neu (z. B. andere Auflösung), ohne neu zu backen:
+Options of `bake.py`:
+- `--only group1,group2`
+- `--samples`, `--ao-samples`
+- `--texel` (meters), `--maxres`
+- `--res group:2048` forces a resolution.
+- `--keep-exposure` keeps the exposure of the other lightmaps when you re-bake only some groups.
+- `--device HIP|CUDA|OPTIX|CPU`
+- `--emit` sets the luminaire strength.
+
+`finalize.py` rewrites the PNGs from the stored bake data without baking again (e.g. at a different resolution):
 ```
-blender -b --factory-startup --python tools/bake/finalize.py -- C:\bake\out "C:\bake\work\tmp" --res gruppe:2048
+blender -b --factory-startup --python tools/bake/finalize.py -- C:\bake\out "C:\bake\work\tmp" --res group:2048
 ```
 
-### Gruppen und Qualität (Stand der Auslieferung)
-* Je Raum zwei Lightmaps: Einbauten (`hall1`) und Boden (`hall1~floor`, feinere Texel für Kontaktschatten).
-* Wände (`interior`), Decken (`ceilings`), Fassade (`shell`), Dach (`roofSlab`), Gelände-Boden (`__ground`, Draufsicht-Projektion
-  über das umzäunte Gelände) und Außenanlagen (`site`, `siteN`, `siteE`, `roof`). Nachbargebäude und Windräder bleiben ungebacken.
-* Leere Lightmap-Bereiche werden per Push-Pull mit Nachbarfarben gefüllt (keine dunklen Ränder in Mipmaps).
-* **Tipp:** Sehr lange, dünne Flächen (z. B. 100-m-Bodenlinien) in Stücke teilen – sonst bestimmen sie die Auflösung der ganzen Gruppe.
-* Die LED-Lichtbänder der Datenhallen werden beim Backen verstärkt (export.mjs), damit die Hallen wie reale Hallen (~500 lx) beleuchtet sind.
+### Groups and quality (as delivered)
+* Each room has two lightmaps: fittings (`hall1`) and floor (`hall1~floor`, finer texels for contact shadows).
+* Further groups:
+  * walls (`interior`), ceilings (`ceilings`), facade (`shell`), roof (`roofSlab`)
+  * site ground (`__ground`, top-down projection over the fenced site)
+  * outdoor facilities (`site`, `siteN`, `siteE`, `roof`)
 
-In der App lässt sich das gebackene Licht unter **Menü → Einstellungen** abschalten und in der Helligkeit anpassen.
+  Neighboring buildings and wind turbines stay unbaked.
+* Empty lightmap areas are filled with neighboring colors (push-pull), so there are no dark edges in mipmaps.
+* **Tip:** split very long, thin surfaces (e.g. 100 m floor lines) into pieces. Otherwise they decide the resolution of
+  the whole group.
+* The LED light strips of the data halls are boosted while baking (export.mjs), so the halls are lit like real halls
+  (~500 lx).
 
-## Ein- und Ausschalten (Entwicklung)
-Der Hauptschalter ist `BAKED_LIGHTING_ENABLED` in `js/core/bakes.js`. Während an Geometrie oder Texturen
-gearbeitet wird, steht er auf `false` (die Lightmaps passen dann nicht mehr überall). Ablauf danach:
-1. Neu backen (Befehle oben), Ergebnis nach `bakes/` kopieren.
-2. `BAKED_LIGHTING_ENABLED = true` setzen.
-3. Prüfen: In der Browser-Konsole dürfen keine Meldungen „Geometrie passt nicht zur Lightmap“ erscheinen.
+In the app, baked lighting can be switched off and its brightness adjusted under **Menu → Settings**.
 
-Unabhängig vom Schalter: `?baked=1` erzwingt das gebackene Licht, `?baked=0` schaltet es aus.
+## Switching it on and off (development)
+The main switch is `BAKED_LIGHTING_ENABLED` in `js/core/bakes.js`. While geometry or textures are being changed, it is
+`false`, because the lightmaps no longer fit everywhere. Afterwards:
+1. Bake again (commands above) and copy the result to `bakes/`.
+2. Set `BAKED_LIGHTING_ENABLED = true`.
+3. Check: the browser console must not show any "geometry does not match the lightmap" messages.
+
+Independent of the switch: `?baked=1` forces baked lighting, `?baked=0` turns it off.

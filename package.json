@@ -1,6 +1,6 @@
 {
-  "name": "begehbares-rechenzentrum",
+  "name": "walkable-datacenter",
   "private": true,
   "type": "module",
-  "description": "Begehbares Hyperscale-Rechenzentrum in 3D (Browser + WebXR/Meta Quest 3)"
+  "description": "Walkable hyperscale data center in 3D at true scale (browser + WebXR/Meta Quest 3), English/German"
 }

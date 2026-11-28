@@ -1,4 +1,4 @@
-# nicht ins Repo: Lightmaps (veraltet, 88 MB), Zertifikat mit privatem Schlüssel, Videos, lokale Einstellungen
+# not in the repo: lightmaps (outdated, 88 MB), certificate with private key, videos, local settings
 bakes/
 tools/cert/
 *.pem
