@@ -1,0 +1,7 @@
+# nicht ins Repo: Lightmaps (veraltet, 88 MB), Zertifikat mit privatem Schlüssel, Videos, lokale Einstellungen
+bakes/
+tools/cert/
+*.pem
+Videos/
+.claude/
+node_modules/

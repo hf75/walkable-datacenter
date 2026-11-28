@@ -1,0 +1,6 @@
+{
+  "name": "begehbares-rechenzentrum",
+  "private": true,
+  "type": "module",
+  "description": "Begehbares Hyperscale-Rechenzentrum in 3D (Browser + WebXR/Meta Quest 3)"
+}

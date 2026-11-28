@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Begehbares Rechenzentrum</title>
+  <meta name="description" content="Ein vollständiges Hyperscale-Rechenzentrum im Originalmaßstab – begehbar im Browser und in VR (Meta Quest 3). Deutsch/Englisch.">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <canvas id="c" tabindex="0" aria-label="3D-Ansicht"></canvas>
+
+  <!-- Ladebildschirm -->
+  <div id="loading" class="screen">
+    <div class="load-box">
+      <div class="logo-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+      <h1 data-t="appTitle">Begehbares Rechenzentrum</h1>
+      <p class="sub" data-t="appSubtitle">Hyperscale-Rechenzentrum im Originalmaßstab</p>
+      <div class="bar"><div id="loadbar"></div></div>
+      <p id="loadtext" class="small">…</p>
+    </div>
+  </div>
+
+  <!-- Startbildschirm -->
+  <div id="start" class="screen hidden">
+    <div class="start-box">
+      <div class="start-head">
+        <div class="logo-mark big" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div>
+          <h1 data-t="appTitle">Begehbares Rechenzentrum</h1>
+          <p class="sub" data-t="appSubtitle">Hyperscale-Rechenzentrum im Originalmaßstab</p>
+        </div>
+        <div class="lang-switch" role="group" aria-label="Sprache / Language">
+          <button data-lang="de">Deutsch</button><button data-lang="en">English</button>
+        </div>
+      </div>
+      <p class="intro" data-t="startIntro"></p>
+      <div class="start-actions">
+        <button id="btnTour" class="primary big"><span class="ico">▶</span><span data-t="startTour">Geführte Tour</span></button>
+        <button id="btnFree" class="big"><span class="ico">✥</span><span data-t="startFree">Frei erkunden</span></button>
+        <button id="btnVR" class="big vr hidden"><span class="ico">◉</span><span data-t="startVR">In VR betreten</span></button>
+      </div>
+      <p id="vrNote" class="small muted"></p>
+      <div class="controls-help">
+        <div><b data-t="helpMove">Bewegen</b><span data-t="helpMoveKeys">W A S D / Pfeiltasten · Shift = schneller</span></div>
+        <div><b data-t="helpLook">Umsehen</b><span data-t="helpLookKeys">Maus ziehen (oder Touch)</span></div>
+        <div><b data-t="helpInfo">Infos</b><span data-t="helpInfoKeys">Klick auf ⓘ-Punkte oder Geräte</span></div>
+        <div><b data-t="helpWalk">Hingehen</b><span data-t="helpWalkKeys">Doppelklick auf den Boden</span></div>
+        <div><b data-t="helpMap">Karte</b><span data-t="helpMapKeys">M · Menü: Esc · Sprache: L</span></div>
+      </div>
+      <p class="small muted" id="errorsNote"></p>
+    </div>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div id="roomName" class="pill"></div>
+    <div id="progress" class="pill small"></div>
+    <canvas id="minimap" width="220" height="220" title="Karte (M)"></canvas>
+    <div id="topButtons">
+      <button id="btnMenu" title="Menü (Esc)">☰ <span data-t="menu">Menü</span></button>
+      <button id="btnMap" title="Karte (M)">⌖ <span data-t="map">Karte</span></button>
+      <button id="btnLang" title="Sprache (L)">DE/EN</button>
+      <button id="btnVR2" class="vr hidden" title="VR">◉ VR</button>
+    </div>
+    <div id="crosshair"></div>
+    <div id="hoverLabel" class="pill hidden"></div>
+    <div id="hint" class="small"></div>
+    <div id="simBar" class="hidden">
+      <div class="sim-title"></div>
+      <div class="sim-text"></div>
+      <div class="sim-controls">
+        <button class="sim-prev">◀</button><button class="sim-pause">❚❚</button><button class="sim-next">▶</button><button class="sim-stop">✕</button>
+      </div>
+    </div>
+    <div id="toasts"></div>
+    <div id="joystick" class="hidden"><div class="knob"></div></div>
+  </div>
+
+  <!-- Tour-Karte -->
+  <div id="tourCard" class="hidden">
+    <div class="tour-head">
+      <span class="tour-step"></span>
+      <button class="tour-close" title="Tour beenden">✕</button>
+    </div>
+    <h2 class="tour-title"></h2>
+    <div class="tour-text"></div>
+    <div class="tour-task"></div>
+    <div class="tour-actions">
+      <button class="tour-prev">◀ <span data-t="back">Zurück</span></button>
+      <button class="tour-more"><span data-t="moreInfo">Mehr erfahren</span></button>
+      <button class="tour-action hidden"></button>
+      <button class="tour-next primary"><span data-t="next">Weiter</span> ▶</button>
+    </div>
+  </div>
+
+  <!-- Info-Panel -->
+  <aside id="info" class="hidden" aria-live="polite">
+    <button class="close" title="Schließen (Esc)">✕</button>
+    <div class="info-scroll">
+      <h2 class="info-title"></h2>
+      <p class="info-sub"></p>
+      <div class="info-diagram hidden"><canvas></canvas><div class="dia-title small muted"></div></div>
+      <div class="info-body"></div>
+      <table class="info-facts"></table>
+      <div class="info-related"></div>
+    </div>
+  </aside>
+
+  <!-- Menü -->
+  <div id="menu" class="screen dim hidden">
+    <div class="menu-box">
+      <div class="menu-tabs">
+        <button data-tab="tour" data-t="tabTour">Tour</button>
+        <button data-tab="map" data-t="tabMap">Karte & Orte</button>
+        <button data-tab="sim" data-t="tabSim">Simulationen</button>
+        <button data-tab="quiz" data-t="tabQuiz">Quiz</button>
+        <button data-tab="glossary" data-t="tabGlossary">Glossar</button>
+        <button data-tab="settings" data-t="tabSettings">Einstellungen</button>
+        <button data-tab="help" data-t="tabHelp">Hilfe</button>
+        <button class="menu-close" title="Schließen">✕</button>
+      </div>
+      <div class="menu-content"></div>
+    </div>
+  </div>
+
+  <div id="fader"></div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
