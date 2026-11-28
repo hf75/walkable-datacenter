@@ -5,7 +5,8 @@ export class I18n {
   constructor() {
     let lang = null;
     try { lang = localStorage.getItem(KEY); } catch (e) { /* privat */ }
-    if (lang !== 'de' && lang !== 'en') lang = (navigator.language || 'de').toLowerCase().startsWith('en') ? 'en' : 'de';
+    // Ohne gespeicherte Wahl: deutschsprachige Browser → Deutsch, alle anderen → Englisch
+    if (lang !== 'de' && lang !== 'en') lang = (navigator.language || 'en').toLowerCase().startsWith('de') ? 'de' : 'en';
     this.lang = lang;
     this.listeners = [];
   }
