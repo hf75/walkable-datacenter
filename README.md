@@ -133,13 +133,6 @@ Ohne Internet muss three.js lokal liegen: Paket `three@0.170.0` (Ordner `build/`
 `vendor/three/` kopieren und in `index.html` die Import-Map auf `./vendor/three/build/three.module.js` bzw.
 `./vendor/three/examples/jsm/` umstellen.
 
-### Warum keine NVIDIA-Assets?
-NVIDIA bietet im Rahmen der Omniverse-Blueprints für „AI Factories“ OpenUSD-Modelle (SimReady) von GPU-Racks
-sowie Strom- und Kühltechnik an. Diese sind für Omniverse/RTX-Grafikkarten gebaut (sehr detailreich, große Dateien),
-decken fast nur die KI-Technik ab und haben eigene Lizenzbedingungen. Für ein flüssiges Erlebnis auf der Quest 3 und
-einen vollständigen Rundgang wurde deshalb alles prozedural modelliert. Einzelne Modelle könnten bei passender Lizenz
-später über Blender (USD-Import → glTF, vereinfacht) als „Showcase“ ergänzt werden.
-
 ---
 
 *Fiktives Rechenzentrum zu Lehrzwecken. Zahlen und Abläufe orientieren sich an realen Hyperscale-Anlagen (Stand 2025/2026),
