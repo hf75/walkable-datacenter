@@ -32,8 +32,8 @@ export const plan = {
       cap: ['03 · CORE NETWORK', 'Routers · firewalls · load balancers', 'Every cable in order – from port to raceway'] },
     // 5a · Datenhalle 1 – Kranfahrt im Mittelgang
     { t0: 22, dur: 4, fov: [60, 62],
-      cam: [[-26, 1.5, 13.2], [-26, 2.6, 9.0], [-26, 3.7, 5.5]],
-      look: [[-26, 1.6, 0], [-26.5, 1.3, -6], [-27.5, 1.0, -12]],
+      cam: [[-24.6, 1.5, 13.2], [-24.6, 2.1, 11.7], [-24.65, 3.6, 10.3], [-24.7, 3.8, 5.5]],
+      look: [[-25.4, 1.6, 0], [-25.7, 1.4, -4], [-26.2, 1.2, -8], [-27.2, 1.0, -12]],
       cap: ['04 · DATA HALL', '384 racks at true scale', 'Rows · containment · busways · fiber raceways'] },
     // 5b · Datenhalle 1 ohne Decke – Luftströmung (Partikel)
     { t0: 26, dur: 4, fov: [56, 54], mode: 'overview', sims: { air: true },
